@@ -1,0 +1,10 @@
+version: 1.0.0
+types:
+  - contact:
+      tags: [datasource_type, view_type]
+      inherits: set
+      fields:
+        - firstname:
+            type: string
+        - lastname:
+            type: string

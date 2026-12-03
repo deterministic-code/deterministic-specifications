@@ -12,7 +12,7 @@ The canonical YAML contract for the [deterministic](https://github.com/rmcfadden
 | [`backend/datasource-seeds.spec.yaml`](backend/datasource-seeds.spec.yaml) | `datasource_seeds.yaml` | Seed rows for datasource tables. Validated against `types.yaml` + `datasource.yaml`. |
 | [`backend/routes.spec.yaml`](backend/routes.spec.yaml) | `routes.yaml` | The authored HTTP route surface. |
 | [`backend/routes-api.spec.yaml`](backend/routes-api.spec.yaml) | routes-api IR | Flattened API catalog from `expandRoutes` (OpenAPI / GraphQL / proto source). |
-| [`backend/services.spec.yaml`](backend/services.spec.yaml) | `services.yaml` | Service classes resolved via DI at app bootstrap. |
+| [`backend/services.spec.yaml`](backend/services.spec.yaml) | `services.yaml` | Named services with tags, optional inherit, bound types, and method input/output type expressions. |
 | [`backend/app.spec.yaml`](backend/app.spec.yaml) | `backend-app.yaml` | Express app bootstrap — middleware, statics, tail handlers. |
 | [`frontend/bindings.spec.yaml`](frontend/bindings.spec.yaml) | `frontend_bindings.yaml` | External datasources a frontend binds to (REST/GraphQL). |
 

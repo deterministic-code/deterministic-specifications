@@ -1,5 +1,11 @@
 version: 1.0.0
 includes:
-  - types:
-      filter: tag == "datasource_type"
-services: []
+  - types: types.yaml
+services:
+  - users:
+      tags: [crud_service]
+      types: [user]
+      methods:
+        - get_by_email:
+            input: string
+            output: user[]

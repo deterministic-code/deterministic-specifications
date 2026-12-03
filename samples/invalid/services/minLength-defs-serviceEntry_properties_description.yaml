@@ -1,8 +1,0 @@
-expect:
-  covers: minLength:#/$defs/serviceEntry/properties/description
----
-version: 1.0.0
-services:
-  - name: PersonService
-    description: ""
-    module: ./x

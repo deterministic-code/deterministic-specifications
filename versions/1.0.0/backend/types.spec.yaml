@@ -547,7 +547,6 @@ $defs:
               [
                 string,
                 character,
-                number,
                 integer,
                 unsignedinteger,
                 biginteger,
@@ -564,7 +563,6 @@ $defs:
           - enum:
               - string[]
               - character[]
-              - number[]
               - integer[]
               - unsignedinteger[]
               - biginteger[]
