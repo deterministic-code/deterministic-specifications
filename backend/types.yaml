@@ -21,15 +21,6 @@ types:
         - Literal:
             regex: "^.+$"
             description: character literal whose length equals size (default 1)
-  - number:
-      supports_size: false
-      implicit_default: 0
-      min_value: null
-      max_value: null
-      defaults:
-        - Literal:
-            regex: "^-?[0-9]+$"
-            description: integer literal
   - integer:
       supports_size: false
       implicit_default: 0

@@ -3,17 +3,15 @@ $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://cali-services.local/schemas/deterministic/backend/services.spec.yaml
 title: services.yaml
 description: >
-  Strict schema for deterministic/services.yaml. Each entry declares one
-  service class resolved via DI at app bootstrap (see src/services/createServices.ts).
+  Strict schema for deterministic/services.yaml. Each entry is a named
+  service. `tags` label the service. `inherits` names another authored
+  service. `types` binds type names. `methods` declares named input and
+  output type expressions. `class`, `module`, and `description` are
+  optional class-loading fields.
 
 type: object
 additionalProperties: false
 required: [version, services]
-
-# `services:` is required (key must exist) but may be an empty array. The two
-# default tail handlers (NotFoundMiddlewareService, ErrorHandlerMiddlewareService)
-# are built-in registry entries auto-mounted by parseAppConfig + createBackendApp; a
-# minimal-CRUD-only sample need not declare any service entries at all.
 
 properties:
   version:
@@ -27,15 +25,10 @@ properties:
     type: array
     minItems: 1
     description: >
-      Optional. Composes this services config. A `types:` directive entry
-      auto-generates CRUD service entries for the types.yaml candidates its
-      `filter` selects. `file:`/`id:` entries pull in other services configs
-      and merge them via the combine module (each included config's services
-      prepended, this config's own services last). An `id:` entry also folds
-      the referenced deterministic's datasource so the included services'
-      `repo` args resolve. The `file:`/`id:` entries are resolved and stripped
-      before emit; the `types:` directive is consumed at services-expansion
-      time.
+      Optional. Path includes only. `types:` loads a types.yaml so bound
+      `types:` names resolve. `services:` loads another services.yaml
+      (included entries first, this file last). Duplicate service names
+      after merge are an error.
     items:
       $ref: "#/$defs/includeEntry"
 
@@ -45,216 +38,114 @@ properties:
       $ref: "#/$defs/serviceEntry"
 
 $defs:
+  identifier:
+    type: string
+    minLength: 1
+    pattern: "^[a-z_][a-z0-9_]*$"
+
+  typeExpr:
+    type: string
+    minLength: 1
+    pattern: "^[a-z_][a-z0-9_]*(\\[\\])?$"
+    description: >
+      A types.yaml name, optionally with a [] suffix (`contact[]`).
+
   includeEntry:
     oneOf:
-      - $ref: "#/$defs/typesDirectiveInclude"
-      - $ref: "#/$defs/fileInclude"
-      - $ref: "#/$defs/idInclude"
-      - $ref: "#/$defs/uuidInclude"
-      - $ref: "#/$defs/userNameInclude"
+      - $ref: "#/$defs/typesPathInclude"
+      - $ref: "#/$defs/servicesPathInclude"
 
-  typesDirectiveInclude:
+  typesPathInclude:
     type: object
     additionalProperties: false
     required: [types]
     properties:
       types:
-        type: object
-        additionalProperties: false
-        properties:
-          filter:
-            $ref: "#/$defs/filterExpr"
-
-  filterExpr:
-    type: string
-    minLength: 1
-    description: >
-      Inclusion predicate. The candidate is KEPT when TRUE. Candidates
-      are drawn from types.yaml; `tag` selects kind. types, datasource,
-      routes, and services share this grammar:
-
-        expr     ::= or
-        or       ::= and ( "||" and )*
-        and      ::= atom ( "&&" atom )*
-        atom     ::= "(" expr ")" | compare
-        compare  ::= accessor ("==" | "!=") value
-        accessor ::= "type" | "tag" | "inherits"
-        value    ::= quoted-string
-
-      `type` is the candidate name (`type == "person"`). `tag` is true when
-      the candidate's `tags` array contains that string
-      (`tag == "datasource_type"`). `inherits` is the parent type name
-      (`inherits == "set"`). String literals must be double-quoted. Any
-      other identifier is a parse error.
-
-  fileInclude:
-    type: object
-    additionalProperties: false
-    required: [file]
-    properties:
-      file:
         type: string
         minLength: 1
-        description: >
-          Path to another services.yaml, relative to this file's dir. Each
-          canonical path is loaded once. A later include of the same path is
-          skipped when combine_options match (missing and {} are the same) and
-          is an error when they differ. A path already on the include stack is
-          still a cycle. The same type name defined in two different files is
-          still an error.
-      combine_options:
-        $ref: "#/$defs/combineOptions"
+        description: Path to a types.yaml, relative to this file.
 
-  idInclude:
+  servicesPathInclude:
     type: object
     additionalProperties: false
-    required: [id]
+    required: [services]
     properties:
-      id:
-        description: Deterministic id (number) or name (string) of a saved backend.
-        anyOf:
-          - type: string
-            minLength: 1
-          - type: integer
-            minimum: 1
-      combine_options:
-        $ref: "#/$defs/combineOptions"
-
-  uuidInclude:
-    type: object
-    additionalProperties: false
-    required: [uuid]
-    properties:
-      uuid:
+      services:
         type: string
         minLength: 1
-        description: Stable uuid of a saved deterministic; portable across server instances.
-      combine_options:
-        $ref: "#/$defs/combineOptions"
-
-  userNameInclude:
-    type: object
-    additionalProperties: false
-    required: [user_id, name]
-    properties:
-      user_id:
-        type: integer
-        minimum: 1
-        description: Owner user id; pair with `name` to reference a saved deterministic.
-      name:
-        type: string
-        minLength: 1
-        description: Deterministic name (unique per user); pair with `user_id`.
-      combine_options:
-        $ref: "#/$defs/combineOptions"
-
-  combineOptions:
-    type: object
-    additionalProperties: false
-    description: >
-      Per-side transforms applied before merging. `source` transforms the
-      included services config; `destination` transforms this config. Services
-      are flat entries with no editable fields, so the only supported op is
-      dropping a whole service by name.
-    properties:
-      source:
-        $ref: "#/$defs/sideOptions"
-      destination:
-        $ref: "#/$defs/sideOptions"
-
-  sideOptions:
-    type: object
-    additionalProperties: false
-    properties:
-      remove_services:
-        type: array
-        minItems: 1
-        items:
-          $ref: "#/$defs/serviceName"
-
-  serviceName:
-    type: string
-    minLength: 1
-    pattern: "^[A-Z][A-Za-z0-9]*$"
-    description: PascalCase service class name to drop from the side before merge.
+        description: Path to another services.yaml, relative to this file.
 
   serviceEntry:
     type: object
+    minProperties: 1
+    maxProperties: 1
+    propertyNames:
+      $ref: "#/$defs/identifier"
+    additionalProperties:
+      $ref: "#/$defs/serviceDef"
+
+  serviceDef:
+    type: object
     additionalProperties: false
-    required: [name, description]
+    required: [tags]
     properties:
-      name:
+      tags:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: "#/$defs/identifier"
+        description: >
+          Kind labels. A service may carry more than one. Tags are not
+          inherited.
+      inherits:
+        $ref: "#/$defs/identifier"
+        description: >
+          Optional parent service in the merged document. Missing parent,
+          self-parent, and cycles are errors after schema validation.
+      types:
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/$defs/identifier"
+        description: >
+          Bound type names. Omitted `types` copies the parent's after
+          flatten.
+      methods:
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/$defs/methodEntry"
+      class:
         type: string
         minLength: 1
         pattern: "^[A-Z][A-Za-z0-9]*$"
-        description: PascalCase service class name.
+        description: Exported class name when the service is loaded from a module.
       module:
         type: string
         minLength: 1
         description: >
-          OPTIONAL dynamic-import specifier the runtime hands to `import()` to
-          resolve the service class at app bootstrap. When omitted, the
-          codegen derives a convention path from the class name (under
-          organize=by-feature: `./features/<deriveCustomEntity(name)>/custom/<file-base>`).
-          Two shapes are accepted when set:
-            - bare specifier (e.g. `deterministic/middleware`) — resolved
-              via the consumer's `node_modules`.
-            - relative path (e.g. `./services/foo-service`) — resolved against the
-              app's `srcRoot` and tried with `.js`, `.mjs`, `.ts` extensions.
-          The legacy `type:` field (introduced before dynamic module loading) is
-          rejected; consumers must migrate to `module:`.
+          Dynamic-import specifier. Bare specifier or a path relative to
+          srcRoot.
       description:
         type: string
         minLength: 1
-        description: Prose contract for the service. Consumed by OpenAPI docs and cross-language codegen.
-      args:
-        type: array
-        description: >
-          Optional constructor args resolved by the DI container, in positional
-          order. Each item is one of `repo`, `service`, `config`, `undefined`,
-          or `literal`; see the loader in app/loaders/parseServiceSpecs.ts.
-        items:
-          $ref: "#/$defs/argSpec"
 
-  argSpec:
-    oneOf:
-      - type: object
-        additionalProperties: false
-        required: [kind, name]
-        properties:
-          kind:
-            const: repo
-          name:
-            type: string
-            minLength: 1
-      - type: object
-        additionalProperties: false
-        required: [kind, name]
-        properties:
-          kind:
-            const: service
-          name:
-            type: string
-            minLength: 1
-      - type: object
-        additionalProperties: false
-        required: [kind, key]
-        properties:
-          kind:
-            const: config
-          key:
-            type: string
-            minLength: 1
-      - type: object
-        additionalProperties: false
-        required: [kind]
-        properties:
-          kind:
-            const: undefined
-      - type: object
-        additionalProperties: false
-        required: [kind, value]
-        properties:
-          kind:
-            const: literal
-          value: {}
+  methodEntry:
+    type: object
+    minProperties: 1
+    maxProperties: 1
+    propertyNames:
+      $ref: "#/$defs/identifier"
+    additionalProperties:
+      $ref: "#/$defs/methodDef"
+
+  methodDef:
+    type: object
+    additionalProperties: false
+    required: [input, output]
+    properties:
+      input:
+        $ref: "#/$defs/typeExpr"
+      output:
+        $ref: "#/$defs/typeExpr"

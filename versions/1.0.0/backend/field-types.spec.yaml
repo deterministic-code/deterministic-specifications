@@ -32,7 +32,6 @@ $defs:
     enum:
       - string
       - character
-      - number
       - integer
       - unsignedinteger
       - biginteger

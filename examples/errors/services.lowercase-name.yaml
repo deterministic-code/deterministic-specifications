@@ -3,5 +3,6 @@ expect:
 ---
 version: 1.0.0
 services:
-  - name: personService
-    description: Person CRUD
+  - Person:
+      tags: [crud_service]
+      types: [person]

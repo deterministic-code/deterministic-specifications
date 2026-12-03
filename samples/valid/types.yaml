@@ -139,7 +139,7 @@ types:
             is_nullable: true
             default_value: X
         - score:
-            type: number
+            type: integer
             size: 8
             min_size: 0
             is_nullable: true
@@ -339,7 +339,7 @@ types:
             type: string[]
             default_value: []
         - scores:
-            type: number[]
+            type: integer[]
         - counts:
             type: integer[]
         - visit_list:
