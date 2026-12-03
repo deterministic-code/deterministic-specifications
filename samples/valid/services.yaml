@@ -1,47 +1,24 @@
 version: 1.0.0
 includes:
-  - view_type_services:
-      filter: type is datasource_type || inherits == datasource_types
-  - file: shared/services.yaml
-    combine_options:
-      source:
-        remove_services: [LegacyService]
-      destination:
-        remove_services: [ScratchService]
-  - id: saved_services
-    combine_options:
-      source:
-        remove_services: [LegacyService]
-  - id: 5
-    combine_options:
-      destination:
-        remove_services: [TmpService]
-  - uuid: 44444444-4444-4444-4444-444444444444
-    combine_options:
-      source:
-        remove_services: [UuidService]
-  - user_id: 4
-    name: demo_services
-    combine_options:
-      destination:
-        remove_services: [NamedService]
+  - types: shared/types.yaml
+  - services: shared/services.yaml
 services:
-  - name: PersonService
-    description: Person CRUD and nested writes
-    module: ./services/person-service
-    args:
-      - kind: repo
-        name: person
-      - kind: service
-        name: AuditService
-      - kind: config
-        key: app.origin
-      - kind: undefined
-      - kind: literal
-        value:
-          retry: true
-  - name: AuditService
-    description: Writes an audit trail
-    module: deterministic/audit
-  - name: HealthService
-    description: Liveness checks
+  - contacts:
+      tags: [crud_service]
+      inherits: party
+      types: [contact]
+      methods:
+        - get_by_lastname:
+            input: string
+            output: contact[]
+        - update_by:
+            input: contact
+            output: contact
+        - delete_by:
+            input: contact
+            output: contact
+  - health_check:
+      tags: [custom_service]
+      class: HealthCheckService
+      module: ./services/custom/health-check-service
+      description: Liveness probe

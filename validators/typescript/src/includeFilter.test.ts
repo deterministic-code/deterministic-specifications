@@ -6,7 +6,6 @@ import {
 import { parseYamlWithPositions } from "./yamlPositions.ts";
 import { ViewTypesValidator } from "./VersionedValidator.ts";
 import { RoutesValidator } from "./VersionedValidator.ts";
-import { ServicesValidator } from "./VersionedValidator.ts";
 
 describe("parseIncludeFilter", () => {
   test.each([
@@ -111,16 +110,5 @@ routes: []
 `);
     expect(result.valid).toBe(false);
     expect(result.errors[0]?.message).toMatch(/inherits == datasource_types/);
-  });
-
-  test("ServicesValidator", async () => {
-    const result = await new ServicesValidator().validate(`version: 1.0.0
-includes:
-  - view_type_services:
-      filter: type is service
-services: []
-`);
-    expect(result.valid).toBe(false);
-    expect(result.errors[0]?.message).toMatch(/datasource_type or view_type/);
   });
 });

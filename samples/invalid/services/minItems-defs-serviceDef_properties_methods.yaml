@@ -1,0 +1,21 @@
+expect:
+  covers: minItems:#/$defs/serviceDef/properties/methods
+---
+version: 1.0.0
+includes:
+  - types: base.yaml
+  - services: service_base.yaml
+services:
+  - contacts:
+      tags:
+        - crud_service
+      inherits: party
+      types:
+        - contact
+      methods: []
+  - health_check:
+      tags:
+        - custom_service
+      class: HealthCheckService
+      module: ./services/custom/health-check-service
+      description: Liveness

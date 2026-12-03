@@ -1,103 +1,82 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { memoryReader } from "./reader.ts";
 import { SpecificationParser } from "./specification-parser.ts";
-import { pascalCase } from "change-case";
 
-const serviceClassName = (entity: string) => pascalCase(`${entity}_service`);
-
-const DS_YAML = `types:
-  - user:
-      fields:
-        - email:
-            type: string
-            is_unique: true
-            size: 256
-        - role_id:
-            type: number
-            references: role.id
-  - role:
-      datasource_type: readonly-lookup
-      fields:
-        - name:
-            type: string
-            is_unique: true
-`;
-
-const VIEW_YAML = `includes:
-  - datasource_types:
-      include: "*"
-types:
-  - user_summary:
-      inherits: datasource_types.user
-      omit:
-        - role_id
-`;
-
-const SERVICES_YAML = `includes:
-  - view_type_services:
-      filter: 'type is view_type || type is datasource_type'
-services:
-  - name: ReportService
-    module: ./services/custom/report-service
-`;
-
-const ROUTES_YAML = `routes:
-  - getReport:
-      method: GET
-      path: /api/report
-      service: ReportService
-      serviceMethod: run
+const SERVICES_YAML = `services:
+  - party:
+      tags:
+        - crud_service
+      types:
+        - party
+      methods:
+        - get_by_name:
+            input: string
+            output: party[]
+  - contacts:
+      tags:
+        - crud_service
+      inherits: party
+      types:
+        - contact
+      methods:
+        - get_by_lastname:
+            input: string
+            output: contact[]
+  - health_check:
+      tags:
+        - custom_service
+      class: HealthCheckService
+      module: ./services/custom/health-check-service
 `;
 
 describe("parseServices", () => {
-  it("seeds HealthCheckService, builds generics, and wires custom methods", () => {
-    const datasources = new SpecificationParser().parseDatasourceTypes({ yaml: DS_YAML, idType: "integer" });
-    const views = new SpecificationParser().parseViewTypes({ viewYaml: VIEW_YAML, datasourceYaml: DS_YAML });
-    const parsed = new SpecificationParser().parseServices({
-      servicesYaml: SERVICES_YAML,
-      views,
-      datasources,
-      routesYaml: ROUTES_YAML,
-      serviceClassName,
-    });
-
-    assert.equal(parsed.customs[0]?.name, "HealthCheckService");
+  it("flattens authored inherit and leaves custom_service as written", () => {
+    const parsed = new SpecificationParser().parseServices(SERVICES_YAML);
     assert.deepEqual(
-      parsed.customs.map((c) => c.name),
-      ["HealthCheckService", "ReportService"],
+      parsed.services.map((s) => s.name),
+      ["party", "contacts", "health_check"],
     );
-    assert.deepEqual(parsed.customs[1]?.methods, ["run"]);
-
-    const names = parsed.generics.map((g) => g.name).sort();
-    assert.ok(names.includes("user"));
-    assert.ok(names.includes("role"));
-    assert.ok(names.includes("user_summary"));
-
-    const user = parsed.generics.find((g) => g.name === "user");
-    assert.ok(user);
-    assert.equal(user.kind, "view_type");
+    const contacts = parsed.services.find((s) => s.name === "contacts");
     assert.deepEqual(
-      user.byFields.map((f) => f.field),
-      ["email"],
+      contacts?.methods.map((m) => m.name),
+      ["get_by_name", "get_by_lastname"],
     );
+    assert.deepEqual(contacts?.types, ["contact"]);
+    const health = parsed.services.find((s) => s.name === "health_check");
+    assert.equal(health?.class, "HealthCheckService");
+    assert.deepEqual(health?.methods, []);
   });
 
-  it("suppresses a generic when a custom stub uses the same class name", () => {
-    const datasources = new SpecificationParser().parseDatasourceTypes({ yaml: DS_YAML, idType: "integer" });
-    const views = new SpecificationParser().parseViewTypes({ viewYaml: VIEW_YAML, datasourceYaml: DS_YAML });
-    const parsed = new SpecificationParser().parseServices({
-      servicesYaml: `includes:
-  - view_type_services:
-      filter: 'type == "user"'
+  it("folds services: path includes before flatten", async () => {
+    const reader = memoryReader({
+      "services.yaml": `includes:
+  - services: party.yaml
 services:
-  - name: UserService
-    module: ./services/custom/user-service
+  - contacts:
+      tags:
+        - crud_service
+      inherits: party
+      types:
+        - contact
 `,
-      views,
-      datasources,
-      serviceClassName,
+      "party.yaml": `services:
+  - party:
+      tags:
+        - crud_service
+      types:
+        - party
+      methods:
+        - get_by_name:
+            input: string
+            output: party[]
+`,
     });
-    assert.equal(parsed.generics.length, 0);
-    assert.ok(parsed.customs.some((c) => c.name === "UserService"));
+    const parsed = await new SpecificationParser(reader).loadServices();
+    const contacts = parsed.services.find((s) => s.name === "contacts");
+    assert.deepEqual(
+      contacts?.methods.map((m) => m.name),
+      ["get_by_name"],
+    );
   });
 });

@@ -234,7 +234,6 @@ function filterEntries(
     const blocks: Array<[string, unknown]> = [
       ["datasource_types", rec.datasource_types],
       ["view_type_routes", rec.view_type_routes],
-      ["view_type_services", rec.view_type_services],
     ];
     for (const [key, block] of blocks) {
       const filter = asRecord(block)?.filter;

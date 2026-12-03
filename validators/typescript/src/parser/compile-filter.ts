@@ -1,4 +1,4 @@
-const KINDS = ["datasource_type", "view_type", "service", "route"] as const;
+const KINDS = ["datasource_type", "view_type", "route"] as const;
 const NAMESPACES = ["datasource_types"] as const;
 const ALLOWED_INTERNAL = new Set([
   "__kind",
@@ -104,11 +104,6 @@ export const compileFilter = (
   const fn = compileExpr(restored, contextLabel);
   return (cand) => Boolean(fn(cand.name, cand.kind, cand.inheritsNamespace));
 };
-
-export const compileServicesFilter = (
-  filterExpr: string | null | undefined,
-): FilterPredicate =>
-  compileFilter(filterExpr, "view_type_services.filter");
 
 export const compileRoutesFilter = (
   filterExpr: string | null | undefined,

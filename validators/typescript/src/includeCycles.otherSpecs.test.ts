@@ -68,7 +68,7 @@ services: []
         path,
         `version: 1.0.0
 includes:
-  - file: base.yaml
+  - services: base.yaml
 services: []
 `,
       );
@@ -119,7 +119,7 @@ routes: []
         svcPath,
         `version: 1.0.0
 includes:
-  - file: base.yaml
+  - services: base.yaml
 services: []
 `,
       );

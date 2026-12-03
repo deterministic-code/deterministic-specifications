@@ -1,0 +1,24 @@
+expect:
+  covers: required:#/$defs/typesPathInclude:types
+---
+version: 1.0.0
+includes:
+  - {}
+  - services: service_base.yaml
+services:
+  - contacts:
+      tags:
+        - crud_service
+      inherits: party
+      types:
+        - contact
+      methods:
+        - get_by_lastname:
+            input: string
+            output: contact[]
+  - health_check:
+      tags:
+        - custom_service
+      class: HealthCheckService
+      module: ./services/custom/health-check-service
+      description: Liveness

@@ -1,0 +1,16 @@
+expect:
+  covers: maxProperties:#/$defs/serviceEntry
+---
+version: 1.0.0
+includes:
+  - types: base.yaml
+  - services: service_base.yaml
+services:
+  - a: {}
+    b: {}
+  - health_check:
+      tags:
+        - custom_service
+      class: HealthCheckService
+      module: ./services/custom/health-check-service
+      description: Liveness

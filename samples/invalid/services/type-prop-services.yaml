@@ -2,4 +2,7 @@ expect:
   covers: type:#/properties/services
 ---
 version: 1.0.0
+includes:
+  - types: base.yaml
+  - services: service_base.yaml
 services: {}

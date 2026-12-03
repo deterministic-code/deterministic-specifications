@@ -74,24 +74,20 @@ export type ServiceByField = {
   size?: number;
 };
 
-export type ServiceCandidate = {
-  name: string;
-  kind: "datasource_type" | "view_type";
-  inheritsNamespace: string;
-  datasourceType: string | null;
-  byFields: ServiceByField[];
-};
+export type ServiceMethod = { name: string; input: string; output: string };
 
-export type CustomServiceEntry = {
+export type ParsedService = {
   name: string;
+  tags: string[];
+  inherits?: string;
+  types: string[];
+  methods: ServiceMethod[];
+  class?: string;
   module?: string;
-  methods: string[];
+  description?: string;
 };
 
-export type ParsedServices = {
-  generics: ServiceCandidate[];
-  customs: CustomServiceEntry[];
-};
+export type ParsedServices = { services: ParsedService[] };
 
 export type RouteByField = {
   byField: string;
